@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from hookdna import __version__, app, demo, engine, packs, store  # noqa: E402
+from hookdna import __version__, app, backup, demo, engine, packs, store  # noqa: E402
 
 
 def base() -> dict:
@@ -29,7 +29,7 @@ def base() -> dict:
                   **{t: store.rows(con, f"SELECT * FROM {t} ORDER BY rowid") for t in ("factors", "ideas", "log", "finds", "posts")}}
     store.demo = False
     return {"version": __version__, "built": date.today().isoformat(), "defaults": store.defaults(), "sample": sample,
-            "measured": [m[:4] for m in engine.MEASURED], "ideas": engine.IDEAS, "labels": store.LABELS, "packs": packs.load()}
+            "measured": [m[:4] for m in engine.MEASURED], "ideas": engine.IDEAS, "labels": store.LABELS, "shape": backup.SHAPE, "packs": packs.load()}
 
 
 def data(name: str, kind: str) -> str:

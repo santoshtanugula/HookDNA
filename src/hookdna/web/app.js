@@ -226,6 +226,7 @@ const PAGES = {
       <div class="card"><p>${brains[s.brain][1]}</p>${brains[s.brain][2]}${['local', 'cloud'].includes(s.brain) ? `<label>Model <small>Leave empty for ${s.brain === 'local' ? 'qwen3.5:2b' : 'the current fast Gemini model'}</small><input data-set="model" value="${esc(s.model)}" placeholder="${s.brain === 'local' ? esc(d.model) : 'gemini-flash-latest'}"></label><div class="row"><button class="hot" ${act({ do: 'test' })}>Test the brain</button><small>${S.used} of ${s.calls} AI calls used today</small></div>` : ''}</div></section>
     ${S.web ? '' : team(s, brains)}
     ${S.web ? '' : `<section class="stack"><h2>3. Automatic search</h2><div class="card">${keyForm('youtube')}<div class="pair"><label>Your channel handle <small>Shows your live subscriber count</small><input data-set="channel" value="${esc(s.channel)}" placeholder="@name"></label><label>Country code <small>Two letters, like IN or US. Optional</small><input data-set="region" value="${esc(s.region)}" maxlength="2"></label></div></div></section>`}
+    <section class="stack"><h2>Backup</h2><p class="mute">One file with your numbers, hooks, ideas and settings. Keep it safe, or open it in HookDNA on another device. ${S.web ? '' : 'Your keys are not in it. '}</p><div class="row"><button data-backup>Save a backup</button><button data-restore data-sure="This replaces everything that is here now.">Open a backup</button></div></section>
     <section class="stack"><h2>Remove my numbers</h2><p class="mute">Deletes the posts and daily counts stored in HookDNA. Your files and your channels are not touched.</p><div><button ${act({ do: 'forget' })} data-sure="Remove all your numbers? This cannot be undone.">Remove my numbers</button></div></section>`;
   },
   controls() {
@@ -285,7 +286,7 @@ function setup() {
     () => `<h1>Who does the thinking?</h1><div class="stack">${[['none', 'No AI for now', 'Works at once. Measures your posts and gives starter ideas.'], ['claude', 'Claude', S.web ? 'Built into this page. Writes ideas and studies videos with your own Claude limits.' : 'Best if you already use Claude. Connects with one line.'], ['cloud', 'Google Gemini', 'Has a free tier. Can watch YouTube videos.'], ['local', 'A model on this device', gb ? `This device has ${gb} GB of memory. ${S.device.model ? `${S.device.model} should fit.` : 'That is not enough.'}` : 'Private and free, but slower.']].filter(b => !S.web || b[0] === 'none' || b[0] === 'claude' && S.hasClaude).map(([k, n, t]) => `<label class="card" style="cursor:pointer;grid-template-columns:auto 1fr;align-items:center"><input type="radio" name="b" data-brain="${k}" style="width:24px;min-height:24px;accent-color:var(--red)" ${d.brain === k ? 'checked' : ''}><span>${n}<br><small>${t}</small></span></label>`).join('')}</div>`,
   ];
   return `<div class="setup"><aside><div class="brand" style="padding:0"><img src="icon.svg" alt="">HookDNA</div>${helix()}<p class="long mute">Every video that takes off is built from a few repeatable things. HookDNA finds which ones work for you, and plans your next videos around them.</p>
-    ${step ? '' : `<div><button type="button" ${act({ do: 'demo', on: true })}>Look around with sample numbers</button></div>`}</aside>
+    ${step ? '' : `<div class="row"><button type="button" ${act({ do: 'demo', on: true })}>Look around with sample numbers</button><button type="button" class="flat" data-restore>I have a backup</button></div>`}</aside>
     <form data-form="setup"><div class="dots" role="img" aria-label="Step ${step + 1} of ${total}">${pages.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>${pages[step]()}<div class="row">${step ? '<button type="button" data-back>Back</button>' : ''}<button class="hot">${step === total - 1 ? 'Finish and plan my week' : 'Next'}</button></div></form></div>`;
 }
 
@@ -399,6 +400,11 @@ document.addEventListener('click', async e => {
   else if (d.copy) { try { await navigator.clipboard.writeText(brief(S.ideas.find(i => i.id == d.copy))); t.textContent = 'Copied'; } catch { const i = S.ideas.find(i => i.id == d.copy); t.closest('form').insertAdjacentHTML('beforeend', `<label>Select and copy<textarea readonly rows="10">${esc(brief(i))}</textarea></label>`); $('#box textarea[readonly]').select(); } }
   else if ('yesAll' in d) { for (const i of S.ideas.filter(i => i.status === 'new')) if (!await send({ do: 'idea', id: i.id, status: 'approved' }, '', false)) break; render(); }
   else if ('export' in d) download('plan.csv', [['Date', 'Time', 'Title', 'First 2 seconds', 'Steps', 'Status'], ...S.ideas.map(i => [i.due.slice(0, 10), i.due.slice(11), i.title, i.hook, i.beats.join(' / '), STATUS[i.status]])].map(r => r.map(cell).join(',')).join('\r\n'));
+  else if ('backup' in d) saveBackup();
+  else if ('restore' in d) {
+    if (d.sure && !d.armed) { d.armed = 1; t.textContent = 'Tap again to confirm'; return say(d.sure); }
+    const f = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' }); f.onchange = () => f.files[0] && openBackup(f.files[0]); f.click();
+  }
   else if ('file' in d) { const f = Object.assign(document.createElement('input'), { type: 'file', accept: '.zip,.csv' }); f.onchange = () => f.files[0] && upload(f.files[0]); f.click(); }
   else if ('goaladd' in d) send({ do: 'settings', values: { goals: [...S.settings.goals, { kind: 'views', platform: 'all', target: 100000, by: plus(iso(new Date()), 90) }] } });
   else if (d.goaldrop) { goalAt = 0; send({ do: 'settings', values: { goals: S.settings.goals.filter((_, i) => i != d.goaldrop) } }); }
@@ -407,6 +413,18 @@ document.addEventListener('click', async e => {
   else if ('timedrop' in d) setPosting({ times: src.times.slice(0, -1) });
   else if ('back' in d) { step--; render(); }
 });
+async function saveBackup() {
+  try {
+    const { got } = await api('/api/do', '{"do":"backup"}', 'application/json'), name = `hookdna-${got.at}.json`, file = new Blob([JSON.stringify(got)], { type: 'application/json' });
+    if (window.hookSave) return window.hookSave(name, file);
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    say('Backup saved with your downloads.');
+  } catch (e) { say(e.message, true); }
+}
+async function openBackup(file) {
+  try { const r = await api('/api/restore', file, 'application/octet-stream'); S = r.all; draft = null; step = 0; goalAt = 0; held = null; view = 'home'; render(); say(`Your backup is open: ${r.got.videos} videos and ${r.got.ideas} ideas.`); }
+  catch (e) { say(e.message, true); }
+}
 async function upload(file) {
   if (file.size > 1e7) return say('That file is too large. The limit is 10 MB.', true);
   say('Reading the file…');
