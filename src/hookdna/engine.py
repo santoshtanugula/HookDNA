@@ -6,6 +6,7 @@ import re
 from bisect import bisect_left, bisect_right
 from datetime import date, datetime, timedelta
 from statistics import median
+from unicodedata import normalize
 
 from . import packs, store
 
@@ -14,8 +15,18 @@ NEAR = 12  # a post is compared with this many others from around the same day
 BETTER, WORSE = 1.25, 0.8
 
 
+LETTER = r"\w\u0900-\u0963\u0966-\u097f"  # \w leaves out the vowel signs of Hindi, so \b would cut its words in two
+OURS = re.compile(r"[A-Za-z\u00c0-\u024f\u0900-\u097f]").match
+
+
 def words(pattern):
-    return re.compile(pattern, re.I).search
+    """Is one of these words in the title? None when it is written in a script the list does not cover."""
+    find = re.compile(f"(?<![{LETTER}])(?:{pattern})(?![{LETTER}])", re.I).search
+
+    def test(p):
+        t = normalize("NFC", p["title"])
+        return True if find(t) else None if any(c.isalpha() and not OURS(c) for c in t) else False
+    return test
 
 
 def hour(p):
@@ -25,11 +36,11 @@ def hour(p):
 # key, name, how to use it, on at the start, test on a post (None = cannot tell)
 MEASURED = [
     ("short", "Under 35 seconds", "Cut everything that does not move the story on.", True, lambda p: p["seconds"] < 35 if p["seconds"] else None),
-    ("mystery", "Starts a mystery", "Open with how, why, what or a secret, and answer it at the end.", True, lambda p: bool(words(r"\b(how|why|what|secret|hidden|truth|never|nobody|kyun|kaise|kya)\b")(p["title"]))),
-    ("question", "Title asks a question", "Ask one question the viewer wants answered.", True, lambda p: "?" in p["title"]),
-    ("number", "Number in the title", "Promise an exact amount: 3 things, 7 days.", False, lambda p: bool(words(r"\d")(re.sub(r"#\w+", "", p["title"])))),
-    ("versus", "Compares two things", "Put two things side by side and make people pick.", False, lambda p: bool(words(r"\b(vs?|versus|or|then and now|better|biggest|ya)\b")(p["title"]))),
-    ("you", "Speaks to the viewer", "Say you and your, not people and they.", False, lambda p: bool(words(r"\b(you|your|aap|tum|apka|aapka)\b")(p["title"]))),
+    ("mystery", "Starts a mystery", "Open with how, why, what or a secret, and answer it at the end.", True, words("how|why|what|secret|hidden|truth|never|nobody|kyun|kaise|kya|क्यों|कैसे|क्या|राज़?|रहस्य|सच|सच्चाई|कभी नहीं|कोई नहीं")),
+    ("question", "Title asks a question", "Ask one question the viewer wants answered.", True, lambda p: bool(re.search("[?？؟]", p["title"]))),
+    ("number", "Number in the title", "Promise an exact amount: 3 things, 7 days.", False, lambda p: bool(re.search(r"\d", re.sub(r"#\w+", "", p["title"])))),
+    ("versus", "Compares two things", "Put two things side by side and make people pick.", False, words("vs?|versus|or|then and now|better|biggest|ya|बनाम|या|बेहतर|तब और अब|सबसे बड़[ाीे]")),
+    ("you", "Speaks to the viewer", "Say you and your, not people and they.", False, words("you|your|aap|tum|apka|aapka|आप|आपक[ाीेो]|तुम|तुम्हार[ाीे]|तुम्हें")),
     ("brief", "Title under 45 characters", "Short enough to read in one glance on a phone.", True, lambda p: len(p["title"]) < 45),
     ("evening", "Posted 5 to 9 in the evening", "Set the posting times in Controls.", False, lambda p: None if hour(p) is None else 17 <= hour(p) < 21),
     ("weekend", "Posted at the weekend", "Set the posting days in Controls.", False, lambda p: datetime.fromisoformat(p["published"]).weekday() > 4 if p["published"] else None),

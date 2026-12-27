@@ -141,6 +141,21 @@ class Learning(Fresh):
         self.assertEqual({datetime.fromisoformat(x["due"]).weekday() for x in i}, {0, 2})
         self.assertEqual(len({x["title"] for x in i}), 2)
 
+    def test_titles_in_hindi_script(self):
+        def has(title):
+            return {k for k, v in engine.traits({"title": title}).items() if v}
+        self.assertLessEqual({"mystery", "question"}, has("पुल क्यों झुकते हैं?"))
+        self.assertIn("mystery", has("ज़िप का राज़"))
+        self.assertIn("you", has("आपकी पहली गलती"))
+        self.assertIn("versus", has("सोना या चाँदी"))
+        self.assertIn("number", has("३ बातें"))
+        self.assertFalse({"mystery", "you", "versus"} & has("क्यारी में आपसी यात्रा"))  # those words inside longer ones
+
+    def test_words_in_other_scripts_are_unknown_not_missing(self):
+        t = engine.traits({"title": "వంతెనలు ఎందుకు వంగుతాయి?"})
+        self.assertEqual([t[k] for k in ("mystery", "you", "versus", "question")], [None, None, None, True])
+        self.assertTrue(engine.traits({"title": "Why వంతెనలు?"})["mystery"])
+
     def test_sample_leaves_real_data_alone(self):
         with store.db() as con:
             posts(con, 1, "Mine", 5)

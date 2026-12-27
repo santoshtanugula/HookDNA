@@ -153,12 +153,15 @@ const Engine = (() => {
   }
 
   // ---- learning ----
-  const hour = p => (p.published || '').length > 10 ? +p.published.slice(11, 13) : null, has = (re, t) => re.test(t);
+  const hour = p => (p.published || '').length > 10 ? +p.published.slice(11, 13) : null;
+  // Is one of these words in the title? Null when it is written in a script the list does not cover.
+  const LETTER = '\\p{L}\\p{N}_\\u0900-\\u0963\\u0966-\\u097f', OTHER = /[^\P{L}A-Za-z\u00c0-\u024f\u0900-\u097f]/u;
+  const words = list => { const find = RegExp(`(?:^|[^${LETTER}])(?:${list})(?![${LETTER}])`, 'iu'); return p => { const t = p.title.normalize('NFC'); return find.test(t) || (OTHER.test(t) ? null : false); }; };
   const TESTS = {
     short: p => p.seconds ? p.seconds < 35 : null,
-    mystery: p => has(/\b(how|why|what|secret|hidden|truth|never|nobody|kyun|kaise|kya)\b/i, p.title),
-    question: p => p.title.includes('?'), number: p => /\d/.test(p.title.replace(/#[\p{L}\p{N}_]+/gu, '')),
-    versus: p => has(/\b(vs?|versus|or|then and now|better|biggest|ya)\b/i, p.title), you: p => has(/\b(you|your|aap|tum|apka|aapka)\b/i, p.title),
+    mystery: words('how|why|what|secret|hidden|truth|never|nobody|kyun|kaise|kya|क्यों|कैसे|क्या|राज़?|रहस्य|सच|सच्चाई|कभी नहीं|कोई नहीं'),
+    question: p => /[?？؟]/.test(p.title), number: p => /\p{Nd}/u.test(p.title.replace(/#[\p{L}\p{N}_]+/gu, '')),
+    versus: words('vs?|versus|or|then and now|better|biggest|ya|बनाम|या|बेहतर|तब और अब|सबसे बड़[ाीे]'), you: words('you|your|aap|tum|apka|aapka|आप|आपक[ाीेो]|तुम|तुम्हार[ाीे]|तुम्हें'),
     brief: p => p.title.length < 45, evening: p => hour(p) == null ? null : hour(p) >= 17 && hour(p) < 21, weekend: p => p.published ? weekday(p.published) > 4 : null,
   };
   const traits = post => { const p = { ...post, title: (post.title || '').split('\n')[0] }; return Object.fromEntries(Object.entries(TESTS).map(([k, t]) => [k, t(p)])); };
