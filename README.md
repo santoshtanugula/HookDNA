@@ -47,6 +47,10 @@ It works next to any video tool you already use.
 
 **3. Stay in charge.** Each step can be off, ask you first, or run by itself.
 
+**4. Show what works.** One tap makes a picture of your best hooks. It holds no views, titles or channel name.
+
+<p align="center"><img src="docs/img/share.jpg" width="300" alt="Picture with three hooks and how many times better they did than usual"></p>
+
 | Your week | Your controls |
 | --- | --- |
 | ![Week plan with approved and new ideas](docs/img/plan.jpg) | ![Controls for each automatic step](docs/img/controls.jpg) |

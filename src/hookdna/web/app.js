@@ -170,7 +170,7 @@ const PAGES = {
     const kinds = { all: 'All', on: 'Switched on', measured: 'Measured', research: 'From research', own: 'Yours' };
     const list = S.factors.filter(f => facShow === 'all' || (facShow === 'on' ? f.state === 'on' : f.kind === facShow)).sort((a, b) => (b.state === 'on') - (a.state === 'on') || (b.ratio || 0) - (a.ratio || 0));
     const past = S.log.filter(l => l.status !== 'waiting').slice(0, 10);
-    return `<section class="stack"><h1>Factors</h1><p class="mute">A factor is one thing a video does, like asking a question. HookDNA compares your posts with and without it, and says when the gap could be luck.</p></section>
+    return `<section class="stack"><div class="row apart"><h1>Factors</h1>${winners().length ? '<button data-card>Share what works</button>' : ''}</div><p class="mute">A factor is one thing a video does, like asking a question. HookDNA compares your posts with and without it, and says when the gap could be luck.</p></section>
     ${waiting().length ? `<section class="stack"><h2>Suggested changes</h2><div class="grid">${waiting().map(decide).join('')}</div></section>` : ''}
     <section><div class="tabs" style="margin-bottom:1rem">${Object.entries(kinds).map(([k, n]) => `<button aria-pressed="${k === facShow}" data-fac="${k}">${n}</button>`).join('')}</div>
       ${list.map(f => { const w = f.ratio == null ? 0 : Math.max(-1, Math.min(1, Math.log2(f.ratio))) * 50; return `<div class="fac ${f.state}">${sw(f.state === 'on', f.name, { do: 'factor', key: f.key, state: f.state === 'on' ? 'off' : 'on' })}
@@ -336,6 +336,50 @@ const readTimes = el => [...new Set($$('input[type=time]', el).map(i => i.value)
 const setPosting = change => { if (S.settings.setup) return send({ do: 'settings', values: change }, 'Saved'); Object.assign(draft, change); render(); };
 const list = t => t.split(',').map(x => x.trim()).filter(Boolean);
 
+// ---------- a picture of what works, to share ----------
+// Only hooks that pass the luck check, best first. No views, titles or channel name, so nothing private leaves by accident.
+// winners:start (tests read this part)
+const winners = () => S.factors.filter(f => ['clear', 'early'].includes(f.sure) && f.ratio >= 1.1).sort((a, b) => (a.sure === 'early') - (b.sure === 'early') || b.ratio - a.ratio).slice(0, 3);
+function lines(c, text, width) {
+  const out = [''];
+  for (const w of text.split(' ')) { const next = (out.at(-1) + ' ' + w).trim(); if (out.at(-1) && c.measureText(next).width > width) out.push(w); else out[out.length - 1] = next; }
+  return out.length > 2 ? [out[0], out[1] + '…'] : out;
+}
+// winners:end
+async function drawCard(canvas) {
+  const list = winners(), W = canvas.width = 1080, H = canvas.height = 1350, c = canvas.getContext('2d'), big = 'Unbounded, sans-serif', small = '"Instrument Sans", sans-serif';
+  await Promise.all([`600 80px ${big}`, `600 40px ${small}`].map(f => document.fonts.load(f))).catch(() => {});
+  const glow = c.createRadialGradient(W * .8, H * .3, 0, W * .8, H * .3, H * .9);
+  [[0, '#6d1a12'], [.5, '#2d0e10'], [1, '#170a0c']].forEach(([at, col]) => glow.addColorStop(at, col));
+  c.fillStyle = glow; c.fillRect(0, 0, W, H); c.lineCap = 'round';
+  const x = (y, s) => 905 + s * 95 * Math.sin(y / 205), line = (col, w, draw) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); draw(); c.stroke(); };
+  for (let y = 30, n = 0; y < H; y += 54, n++) line(n % 3 ? '#7d5058' : '#ff5a3c', n % 3 ? 5 : 11, () => { c.moveTo(x(y, 1), y); c.lineTo(x(y, -1), y); });
+  for (const [col, s] of [['#f7ebe2', 1], ['#a8e6d8', -1]]) line(col, 6, () => { for (let y = -10; y <= H + 10; y += 10) c.lineTo(x(y, s), y); });
+  const say = (text, at, y, font, col) => { c.font = font; c.fillStyle = col; c.fillText(text, at, y); };
+  say('What works', 80, 160, `600 76px ${big}`, '#f7ebe2'); say('on my channel', 80, 250, `600 76px ${big}`, '#f7ebe2');
+  list.forEach((f, i) => {
+    const y = 415 + i * 285;
+    say(`${f.ratio}×`, 80, y, `700 104px ${big}`, '#ff5a3c');
+    c.font = `600 44px ${small}`; const name = lines(c, f.name, 660); name.forEach((t, k) => say(t, 80, y + 62 + k * 50, `600 44px ${small}`, '#f7ebe2'));
+    say(`${f.n} posts. ${f.sure === 'clear' ? 'Clear pattern' : 'Early sign'}`, 80, y + 60 + name.length * 50, `400 34px ${small}`, '#c9aaa4');
+  });
+  say(S.demo ? 'Made-up sample numbers' : 'Views compared with my own usual', 80, H - 118, `400 34px ${small}`, '#c9aaa4');
+  say('Found with HookDNA, free and open source', 80, H - 68, `600 34px ${small}`, '#a8e6d8');
+}
+const picture = () => new Promise(done => $('#box canvas').toBlob(done, 'image/png'));
+function cardBox() {
+  const text = winners().map(f => `${f.name}: ${f.ratio} times, over ${f.n} posts`).join('. '), can = navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] });
+  box(`<div class="stack"><div class="row apart"><h2>Your picture</h2><button type="button" data-close>Close</button></div><canvas class="share" role="img" aria-label="${esc(text)}"></canvas>
+    <p class="mute">Only your hooks and how they compare are on it. No views, titles or channel name.</p><div class="row">${can ? '<button class="hot" data-shot="share">Share</button>' : ''}<button ${can ? '' : 'class="hot"'} data-shot="save">Save the picture</button></div></div>`);
+  drawCard($('#box canvas'));
+}
+async function shot(how) {
+  const png = await picture(), name = 'what-works.png';
+  if (how === 'share') return navigator.share({ files: [new File([png], name, { type: 'image/png' })] }).catch(e => e.name === 'AbortError' || say('Sharing did not work. Save the picture instead.', true));
+  if (window.hookSave) return window.hookSave(name, png);
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(png), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 // ---------- what happens on a click ----------
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-rung]'); if (!t) return;
@@ -343,6 +387,8 @@ document.addEventListener('click', async e => {
   const d = t.dataset, src = S && (S.settings.setup ? S.settings : draft);
   if (d.do) { if (d.sure && !d.armed) { d.armed = 1; t.textContent = 'Tap again to confirm'; return say(d.sure); } const o = JSON.parse(d.do); if (o.do === 'demo') { draft = null; step = 0; view = 'home'; goalAt = 0; held = null; } t.disabled = true; if (!await send(o)) t.disabled = false; }
   else if (d.go) { view = d.go; render(); }
+  else if ('card' in d) cardBox();
+  else if (d.shot) shot(d.shot);
   else if (d.goal) { goalAt = +d.goal; render(); }
   else if (d.fac) { facShow = d.fac; render(); }
   else if (d.rung) { held = d.rung; const h = $('.held'); if (h) h.innerHTML = heldBar(); spin(); }

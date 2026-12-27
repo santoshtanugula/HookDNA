@@ -181,6 +181,6 @@
   if (window.claude?.use) window.hookSave = async (filename, data) => {
     const d = await within(claude.use('downloads'), 5000);
     if (!d) return say('Downloads are not available here.', true);
-    try { await d.save({ filename, data: new Blob([data], { type: 'text/csv' }) }); } catch { /* declined */ }
+    try { await d.save({ filename, data: data instanceof Blob ? data : new Blob([data], { type: 'text/csv' }) }); } catch { /* declined */ }
   };
 })();

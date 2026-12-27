@@ -85,5 +85,15 @@ class Forecast(unittest.TestCase):
         self.assertEqual(json.loads(r.stdout), [{"mean": 3, "lo": 94, "mid": 114, "hi": 144}, None], r.stderr)
 
 
+@unittest.skipUnless(shutil.which("node"), "needs Node to run the page's own code")
+class Picture(unittest.TestCase):
+    def test_only_proven_hooks_are_on_it(self):
+        code = re.search(r"// winners:start.*?\n(.*?)// winners:end", (ROOT / "src/hookdna/web/app.js").read_text("utf-8"), re.S)[1]
+        f = [("luck", 9, "unclear"), ("few", None, "few"), ("worse", .5, "clear"), ("same", 1.05, "clear"), ("hint", 3, "early"), ("b", 1.5, "clear"), ("a", 2, "clear"), ("c", 1.2, "clear")]
+        s = json.dumps({"factors": [dict(zip(("name", "ratio", "sure"), x)) for x in f]})
+        r = subprocess.run(["node", "-e", f"const S={s};{code}const c={{measureText:t=>({{width:t.length}})}};console.log(JSON.stringify([winners().map(f=>f.name),lines(c,'one two three four five',9),lines(c,'one',9)]))"], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(json.loads(r.stdout), [["a", "b", "c"], ["one two", "three…"], ["one"]], r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
