@@ -209,6 +209,10 @@ It needs at least 5 posts with the hook and 5 without, each at least 3 days old.
 
 Set the platform's website to English and export again, using the steps in **Connect**. If it still fails, [open an issue](https://github.com/codeWithNitish01/HookDNA/issues/new/choose) and tell us the column names. Leave out your numbers and names.
 </details>
+<details><summary><b>How do I move to another device, or from the browser version to my computer?</b></summary>
+
+Open **Connect** and press **Save a backup**. On the other device, press **I have a backup** on the first screen, or **Open a backup** in **Connect**. Your numbers, hooks, ideas and settings come along. Your keys do not, so paste those again.
+</details>
 <details><summary><b>How do I update?</b></summary>
 
 Download the new `HookDNA.exe` and use it instead of the old one. Your data is kept in another folder, so it is still there. With git: `git pull`.

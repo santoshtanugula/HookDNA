@@ -155,6 +155,7 @@
       case 'find': E.addFind(d, text(a, 'url', 500), text(a, 'note', 600, false)); return;
       case 'drop_find': d.finds = d.finds.filter(x => x.id !== a.id); return;
       case 'count': if (!E.PLATFORMS.includes(a.platform) || !(a.followers >= 0 && a.followers < 1e10)) E.bad('Type how many followers you have.'); (d.counts[a.platform] ||= {})[E.today()] = a.followers; return;
+      case 'backup': if (demo) E.bad('Leave the sample first. It has nothing of yours in it.'); return E.backup(d);
       case 'forget': d.posts = []; d.gains = {}; d.counts = {}; return;
       default: E.bad('Unknown action.');
     }
@@ -173,6 +174,10 @@
       if (demo) E.bad('Leave the sample first, then add your file.');
       if (body.size > 1e7) E.bad('That file is too large.');
       const copy = structuredClone(mine); got = await E.add(copy, new Uint8Array(await body.arrayBuffer())); mine = copy; E.learn(mine);
+    } else if (path === '/api/restore') {
+      if (demo || job.on) E.bad(demo ? 'Leave the sample first.' : 'Wait until the run is finished.');
+      if (body.size > 1e7) E.bad('That file is too large.');
+      mine = E.restore(await body.text()); got = { videos: mine.posts.filter(p => p.id !== 'Total').length, ideas: mine.ideas.length };
     } else got = await act(JSON.parse(body)) || null;
     store();
     return { got, all: state() };
@@ -180,6 +185,6 @@
   if (window.claude?.use) window.hookSave = async (filename, data) => {
     const d = await within(claude.use('downloads'), 5000);
     if (!d) return say('Downloads are not available here.', true);
-    try { await d.save({ filename, data: new Blob([data], { type: 'text/csv' }) }); } catch { /* declined */ }
+    try { await d.save({ filename, data: data instanceof Blob ? data : new Blob([data], { type: 'text/csv' }) }); } catch { /* declined */ }
   };
 })();

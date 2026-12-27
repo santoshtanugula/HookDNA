@@ -283,6 +283,35 @@ const Engine = (() => {
     }
     return out;
   }
-  return { PLATFORMS, today, stamp, shift, num, empty, seed, add, series, together, scored, compare, learn, slots, addIdea, spread, starters, usePack, fill, place, addFind, study, check, traits, when, bad };
+  // ---- one file with everything ----
+  function backup(d) {
+    const flat = o => Object.entries(o).flatMap(([platform, days]) => Object.entries(days).map(([day, x]) => ({ platform, day, ...(typeof x === 'object' ? x : { followers: x }) })));
+    const all = { ...d, gains: flat(d.gains), counts: flat(d.counts) };
+    return { hookdna: 1, at: today(), settings: d.settings, ...Object.fromEntries(Object.entries(BASE.shape).map(([t, cols]) => [t, all[t].map(r => Object.fromEntries(Object.keys(cols).map(c => [c, r[c] ?? null])))])) };
+  }
+  function restore(text) { // same rules as the Python version. Everything is checked before anything is replaced.
+    const no = () => bad('That is not a HookDNA backup, or it is damaged. Nothing was changed.'), day = t => shift(t.slice(0, 10), 0) === t.slice(0, 10), d = empty();
+    const clean = (kind, v) => {
+      const text = typeof v === 'string' && v.length <= 2000;
+      if (kind === 'int') v = v || 0;
+      const ok = Array.isArray(kind) ? kind.includes(v ?? null) : kind === 'list' ? Array.isArray(v) && v.length <= 40 && v.every(x => typeof x === 'string' && x.length <= 500)
+        : kind === 'int' ? Number.isSafeInteger(v) && v >= 0 : kind === 'num' ? v == null || Number.isFinite(v) : kind === 'need' ? text && v.trim() : kind === 'link' ? text && place(v)
+        : kind === 'time' ? text && /^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(v) && day(v) : kind === 'day' ? v == null || text && /^\d{4}-\d\d-\d\d(T([01]\d|2[0-3]):[0-5]\d)?$/.test(v) && day(v) : v == null || text;
+      return ok ? v ?? null : no();
+    };
+    let got, t;
+    try {
+      got = JSON.parse(text.replace(/^\ufeff/, '')); if (got.hookdna !== 1) no();
+      t = Object.fromEntries(Object.entries(BASE.shape).map(([n, cols]) => [n, got[n].map(r => Object.fromEntries(Object.entries(cols).map(([c, kind]) => [c, clean(kind, r[c])])))]));
+    } catch { no(); }
+    for (const [k, v] of Object.entries(got.settings || {})) try { Object.assign(d.settings, check({ [k]: v })); } catch { /* a brain or a pack this page does not have */ }
+    d.settings.setup = true;
+    for (const n of ['posts', 'factors', 'ideas', 'log', 'finds']) d[n] = t[n];
+    for (const { platform, day, views, followers } of t.gains) (d.gains[platform] ||= {})[day] = { ...(views != null && { views }), ...(followers != null && { followers }) };
+    for (const { platform, day, followers } of t.counts) (d.counts[platform] ||= {})[day] = followers;
+    d.id = Math.max(0, ...[...d.ideas, ...d.log, ...d.finds].map(x => x.id)) + 1;
+    return seed(d);
+  }
+  return { backup, restore, PLATFORMS, today, stamp, shift, num, empty, seed, add, series, together, scored, compare, learn, slots, addIdea, spread, starters, usePack, fill, place, addFind, study, check, traits, when, bad };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

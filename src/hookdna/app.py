@@ -12,7 +12,7 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__, brain, demo, engine, mcp, packs, research, store, tracking
+from . import __version__, backup, brain, demo, engine, mcp, packs, research, store, tracking
 
 WEB = Path(__file__).with_name("web")
 KINDS = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
@@ -159,6 +159,10 @@ def do(a: dict) -> dict | None:
             if a.get("platform") not in store.PLATFORMS or type(n) not in (int, float) or not 0 <= n < 1e10:
                 raise ValueError("Type how many followers you have.")
             con.execute("INSERT OR REPLACE INTO counts VALUES (?, ?, ?)", (a["platform"], date.today().isoformat(), n))
+        elif what == "backup":
+            if store.demo:
+                raise ValueError("Leave the sample first. It has nothing of yours in it.")
+            return backup.make(con)
         elif what == "forget":
             for t in ("posts", "gains", "counts"):
                 con.execute(f"DELETE FROM {t}")
@@ -211,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         size, kind = self.headers.get("Content-Length", ""), self.headers.get("Content-Type")
-        want = {"/api/do": ("application/json", MAX_JSON), "/api/import": ("application/octet-stream", MAX_IMPORT)}.get(self.path)
+        want = {"/api/do": ("application/json", MAX_JSON), "/api/import": ("application/octet-stream", MAX_IMPORT), "/api/restore": ("application/octet-stream", MAX_IMPORT)}.get(self.path)
         if not self._ours() or want and kind != want[0]:
             return self._json(403, {"error": "Not allowed."})
         if not want:
@@ -226,6 +230,11 @@ class Handler(BaseHTTPRequestHandler):
                 with store.db() as con:
                     got = tracking.add_export(con, raw)
                     engine.learn(con)
+            elif self.path == "/api/restore":
+                if store.demo or job["on"]:
+                    raise ValueError("Leave the sample first." if store.demo else "Wait until the run is finished.")
+                with lock, store.db() as con:
+                    got = backup.restore(con, raw)
             else:
                 a = json.loads(raw)
                 if not isinstance(a, dict):
