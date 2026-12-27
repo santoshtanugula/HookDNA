@@ -1,0 +1,129 @@
+{
+  "name": "Job hunting",
+  "for": "CVs, interviews and pay talks, shown on paper and screen",
+  "niche": "Getting hired",
+  "topics": [
+    "CVs",
+    "cover letters",
+    "job interviews",
+    "salary talks",
+    "thank-you notes"
+  ],
+  "seconds": 35,
+  "tone": "Calm, direct and on your side",
+  "factors": [
+    {
+      "name": "Weak line, then strong line",
+      "how": "Show the weak words first, cross them out, and write the better ones on the same spot."
+    },
+    {
+      "name": "Seen from the other side",
+      "how": "Show what the person hiring sees or hears, not what the applicant meant."
+    },
+    {
+      "name": "Words to copy",
+      "how": "Leave one full sentence on screen long enough to pause and copy."
+    }
+  ],
+  "ideas": [
+    {
+      "title": "One weak line in {t}, fixed live",
+      "hook": "The weak line fills the screen and a red pen is already moving.",
+      "beats": [
+        "Why the line says nothing",
+        "Cross out what anyone could write",
+        "The new line, with one real detail"
+      ],
+      "uses": [
+        0,
+        2
+      ]
+    },
+    {
+      "title": "The first 10 seconds of {t}",
+      "hook": "A 10 second timer starts on the first frame.",
+      "beats": [
+        "What gets noticed first",
+        "What gets missed",
+        "What to put there instead"
+      ],
+      "uses": [
+        1
+      ]
+    },
+    {
+      "title": "{t}: say this, not that",
+      "hook": "Two sentences side by side, one already crossed out.",
+      "beats": [
+        "What most people say",
+        "How it lands on the other side",
+        "The sentence to use instead"
+      ],
+      "uses": [
+        0,
+        2
+      ]
+    },
+    {
+      "title": "5 words to delete from {t}",
+      "hook": "The first word is deleted before the voice starts.",
+      "beats": [
+        "Words 1 and 2, fast",
+        "Words 3 and 4, and what to write instead",
+        "Word 5, the one people argue about"
+      ],
+      "uses": [
+        0
+      ]
+    },
+    {
+      "title": "{t}, seen from the other side of the table",
+      "hook": "The camera sits in the chair of the person hiring.",
+      "beats": [
+        "What they have in front of them",
+        "What they are trying to find out",
+        "The one thing that makes it easy for them"
+      ],
+      "uses": [
+        1
+      ]
+    },
+    {
+      "title": "{t} without any experience",
+      "hook": "An empty page and a pen.",
+      "beats": [
+        "What you have that counts",
+        "Turn one small thing into proof",
+        "The finished sentence"
+      ],
+      "uses": [
+        0,
+        2
+      ]
+    },
+    {
+      "title": "Why good people struggle with {t}",
+      "hook": "Show a strong applicant's answer going wrong halfway.",
+      "beats": [
+        "What they know",
+        "The habit that hides it",
+        "The same answer, fixed"
+      ],
+      "uses": [
+        1
+      ]
+    }
+  ],
+  "make": {
+    "look": "Paper, pen and screen, filmed from above. One sentence at a time, large enough to read on a phone.",
+    "footage": "Film your own hands and a page, or record your screen. Make up every name, company and CV.",
+    "voice": "Like a friend who has hired people: short sentences, no shouting, no blame.",
+    "sound": "Pen on paper and key clicks. Quiet music, or none.",
+    "ending": "End on the finished sentence, held still for two seconds so people can copy it."
+  },
+  "check": [
+    "No real person's CV, message or company can be recognised.",
+    "It promises no job, no pay and no trick that always works.",
+    "Advice on law or pay names the country it is for."
+  ]
+}
