@@ -202,6 +202,19 @@ const Engine = (() => {
     return n;
   }
 
+  // ---- which posted video is which idea ----
+  const plain = title => (title || '').split('\n')[0].normalize('NFC').replace(/#\S+/g, '').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]|\ufe0f/gu, '');
+  function link(d) {
+    const taken = new Set(d.ideas.map(i => i.status !== 'skipped' && i.post)), posts = new Map(); let n = 0;
+    for (const p of d.posts) if (p.id !== 'Total' && p.published) { const k = plain(p.title); if (!posts.has(k)) posts.set(k, []); posts.get(k).push(p); }
+    for (const i of d.ideas.filter(i => i.status !== 'skipped' && !i.post && plain(i.title)).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : a.id - b.id)) {
+      const key = p => p.platform + ':' + p.id, at = p => `${PLATFORMS.indexOf(p.platform)} ${p.published} ${key(p)}`;
+      const same = (posts.get(plain(i.title)) || []).filter(p => p.published >= shift(i.due.slice(0, 10), -14) && !taken.has(key(p)) && !i.apart?.includes(key(p))).sort((a, b) => at(a) < at(b) ? -1 : 1)[0];
+      if (same) { i.post = key(same); i.status = 'posted'; taken.add(i.post); n++; }
+    }
+    return n;
+  }
+
   // ---- planning ----
   function slots(d) {
     const s = d.settings, now = stamp(), taken = new Set(d.ideas.filter(i => i.status !== 'skipped').map(i => i.due)), out = [];
@@ -283,6 +296,6 @@ const Engine = (() => {
     }
     return out;
   }
-  return { PLATFORMS, today, stamp, shift, num, empty, seed, add, series, together, scored, compare, learn, slots, addIdea, spread, starters, usePack, fill, place, addFind, study, check, traits, when, bad };
+  return { PLATFORMS, today, stamp, shift, num, empty, seed, add, series, together, scored, compare, learn, link, slots, addIdea, spread, starters, usePack, fill, place, addFind, study, check, traits, when, bad };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

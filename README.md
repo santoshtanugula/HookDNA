@@ -142,7 +142,7 @@ Use the [browser version](https://codewithnitish01.github.io/HookDNA/). In Safar
 1. **Answer five short questions.** Pick a pack, and most is filled in. You get a planned week.
 2. **Open Plan**, tap an idea, change what you like and approve it.
 3. **Press Copy the brief** and make the video with your usual tool.
-4. **Open Connect** and add the export file of your platform. The steps for each one are on that page.
+4. **Open Connect** and add the export file of your platform. The steps for each one are on that page. A video posted under the title of its idea is linked to it by itself.
 5. **After 5 posts with a hook and 5 without**, Factors starts to show what works for you.
 
 Then add your export once a week. That is the whole routine.
