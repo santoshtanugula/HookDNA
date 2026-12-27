@@ -69,6 +69,12 @@ class Page(Fresh):
                 for a, b in zip(out["series"][p][kind]["values"], series[p][kind]["values"]):
                     self.assertAlmostEqual(a, b)
 
+    def test_same_traits_in_any_script(self):
+        titles = ["पुल क्यों झुकते हैं?", "ज़िप का राज़", "आपकी पहली गलती", "सोना या चाँदी", "३ बातें", "क्यारी में आपसी यात्रा", "వంతెనలు ఎందుకు వంగుతాయి?",
+                  "Why వంతెనలు?", "Pul kyun jhukte hain", "How are you؟", "これは何？", "123", ""]
+        out = self.js(build_page.base(), f"return {json.dumps(titles)}.map(title=>Engine.traits({{title}}))")
+        self.assertEqual(out, [engine.traits({"title": t}) for t in titles])
+
     def test_page_is_one_file(self):
         page = build_page.build()
         self.assertNotRegex(page, r'<(script|link)[^>]+(src|href)="(?!data:)')
