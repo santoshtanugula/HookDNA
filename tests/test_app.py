@@ -4,7 +4,7 @@ import threading
 import unittest
 
 from base import Fresh
-from hookdna import app, store
+from hookdna import app, engine, store
 
 
 class Page(Fresh):
@@ -60,6 +60,27 @@ class Page(Fresh):
         self.assertEqual(self.do(do="add_factor", name="hands")[0], 400)
         self.assertEqual(self.do(do="count", platform="tiktok", followers=12)[1]["all"]["settings"]["setup"], False)
         self.assertEqual(self.do(do="count", platform="tiktok", followers="12")[0], 400)
+
+    def test_own_hooks_can_be_ticked_and_measured(self):
+        own = [f["key"] for f in self.do(do="add_factor", name="Shows my hands")[1]["all"]["factors"] if f["kind"] == "own"][0]
+        self.do(do="settings", values={"times": ["09:00", "18:00"]})
+        rows = "".join(f"v{n},Video {n},2026-01-{n + 1:02},{900 if n < 6 else 100}\n" for n in range(12))
+        self.ask("POST", "/api/import", "Content,Video title,Video publish time,Views\n" + rows, Content_Type="application/octet-stream")
+        for n in range(12):
+            self.do(do="add_idea", title=f"Is it {n}?", factors=[own, "gone"] if n < 5 else [])
+        ideas = {i["title"]: i for i in self.do(do="count", platform="youtube", followers=1)[1]["all"]["ideas"]}
+        self.assertEqual(ideas["Is it 0?"]["factors"][0], own)
+        self.assertIn("question", ideas["Is it 0?"]["factors"])
+        self.assertNotIn("gone", ideas["Is it 0?"]["factors"])
+        self.do(do="idea", id=ideas["Is it 5?"]["id"], factors=[own])  # forgot to tick it at first
+        for n in range(12):
+            r = self.do(do="idea", id=ideas[f"Is it {n}?"]["id"], post=f"youtube:v{n}", status="posted")[1]["all"]
+        self.assertIn("question", [i for i in r["ideas"] if i["title"] == "Is it 5?"][0]["factors"])  # what the title does stays
+        with store.db() as con:
+            engine.learn(con)
+            f = store.rows(con, "SELECT * FROM factors WHERE key = ?", own)[0]
+        self.assertEqual((f["n"], f["ratio"]), (6, 9))
+        self.assertEqual(self.do(do="idea", id=ideas["Is it 0?"]["id"], factors="x")[0], 400)
 
     def test_faults_get_an_answer(self):
         for bad in ({"do": "idea", "id": 10 ** 30}, {"do": "factor", "key": ["x"]}, {"do": "drop_find", "id": {}}):

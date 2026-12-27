@@ -178,7 +178,7 @@ const PAGES = {
         <div class="proof stack" style="gap:.35rem">${w ? `<div class="lift"><i style="${w > 0 ? 'left:50%' : `right:50%`};width:${Math.abs(w)}%"></i></div>` : ''}<small>${proof(f)}</small></div>
         <div class="row"><button ${act({ do: 'factor', key: f.key, locked: !f.locked })} aria-pressed="${!!f.locked}">${f.locked ? 'Locked' : 'Lock'}</button>${f.kind === 'measured' ? '' : `<button class="flat" ${act({ do: 'drop_factor', key: f.key })} data-sure="Remove “${esc(f.name)}”?">Remove</button>`}</div></div>`; }).join('') || '<div class="empty">Nothing here yet.</div>'}
       <p class="mute" style="padding-top:.8rem;border-top:1px solid var(--line)">The middle line is your usual result. Locked factors are never changed for you.</p></section>
-    <form data-form="add_factor" class="card"><h2>Add your own</h2><div class="pair"><label>Name<input name="name" required maxlength="70" placeholder="Shows my hands"></label><label>How to use it<input name="how" maxlength="300" placeholder="Hands in the first frame, no face"></label></div><div><button class="hot">Add factor</button></div></form>
+    <form data-form="add_factor" class="card"><h2>Add your own</h2><p class="mute">Then tick it on the ideas that use it, and link each idea to its video once you posted. That is how it gets measured.</p><div class="pair"><label>Name<input name="name" required maxlength="70" placeholder="Shows my hands"></label><label>How to use it<input name="how" maxlength="300" placeholder="Hands in the first frame, no face"></label></div><div><button class="hot">Add factor</button></div></form>
     ${past.length ? `<section class="stack"><h2>What changed</h2>${past.map(l => `<div class="row apart"><div><h3>${esc(l.text)}</h3><small>${nice(l.at)}. ${esc(l.why)}</small></div>${l.status === 'done' ? `<button ${act({ do: 'answer', id: l.id, yes: false })}>Undo</button>` : `<span class="chip">${l.status === 'undone' ? 'Undone' : 'You said no'}</span>`}</div>`).join('')}</section>` : ''}`;
   },
   plan() {
@@ -316,10 +316,15 @@ const brief = i => { const p = packOf(i); return `${i.title}\nPost: ${due(i)}\nL
 const sheet = i => { const p = packOf(i); return `<details open><summary><h3>How to make it</h3></summary><div class="in"><table class="shots"><tbody>${shots(i).map(([a, b, t]) => `<tr><th scope="row">${a}–${b} s</th><td>${esc(t)}</td></tr>`).join('')}</tbody></table><small>At most ${words()} spoken words for ${S.settings.seconds} seconds.</small>
   ${p ? Object.entries(MAKE).map(([k, n]) => `<p><b>${n}.</b> ${esc(p.make[k])}</p>`).join('') : ''}<h3>Before you post</h3><ul>${[...(p?.check || []), ...CHECK].map(c => `<li>${esc(c)}</li>`).join('')}</ul>
   <small>The rules: <a href="https://support.google.com/youtube/answer/1311392" target="_blank" rel="noopener">what may earn on YouTube</a>, and AI labels on <a href="https://support.google.com/youtube/answer/14328491" target="_blank" rel="noopener">YouTube</a>, <a href="https://transparency.meta.com/enforcement/taking-action/transparency-for-ai-generated-media/" target="_blank" rel="noopener">Facebook and Instagram</a> and <a href="https://support.tiktok.com/en/using-tiktok/creating-videos/ai-generated-content" target="_blank" rel="noopener">TikTok</a>.</small></div></details>`; };
+// Your own, researched and pack hooks cannot be read from a title, so you say which ones a video uses.
+function ticks(on = []) {
+  const list = S.factors.filter(f => f.kind !== 'measured' && (f.state === 'on' || on.includes(f.key)));
+  return list.length ? `<fieldset data-ticks><legend>Hooks this video uses</legend><div class="pick">${list.map(f => `<label title="${esc(f.how)}"><input type="checkbox" value="${esc(f.key)}" ${on.includes(f.key) ? 'checked' : ''}><span>${esc(f.name)}</span></label>`).join('')}</div></fieldset>` : '';
+}
 function ideaBox(i) {
   const posts = S.posts.slice(0, 200);
   box(`<form data-form="idea" data-id="${i.id}"><div class="row apart"><h2>Your idea</h2><button type="button" data-close>Close</button></div><label>Title<input name="title" required maxlength="200" value="${esc(i.title)}"></label><label>First 2 seconds<textarea name="hook" maxlength="400">${esc(i.hook)}</textarea></label>
-    ${sheet(i)}<div class="row" style="gap:.35rem">${used(i).map(f => `<span class="chip ${f.state}">${esc(f.name)}</span>`).join('')}</div>
+    ${sheet(i)}${ticks(i.factors)}<div class="row" style="gap:.35rem">${used(i).filter(f => f.kind === 'measured').map(f => `<span class="chip ${f.state}">${esc(f.name)}</span>`).join('')}</div>
     <div class="pair"><label>When<input type="datetime-local" name="due" required value="${i.due}"></label><label>Status<select name="status">${opts(STATUS, i.status)}</select></label></div>
     ${posts.length ? `<label>Which posted video is it? <small>Linking it lets HookDNA measure this idea’s factors</small><select name="post">${opts({ '': 'Not posted yet', ...Object.fromEntries(posts.map(p => [esc(p.platform + ':' + p.id), esc((p.title || 'No title').slice(0, 60) + ', ' + NAMES[p.platform])])) }, i.post || '')}</select></label>` : ''}
     <div class="row"><button class="hot">Save</button><button type="button" data-copy="${i.id}">Copy the brief</button></div></form>`);
@@ -343,7 +348,7 @@ document.addEventListener('click', async e => {
   else if (d.rung) { held = d.rung; const h = $('.held'); if (h) h.innerHTML = heldBar(); spin(); }
   else if (d.week) { week = Math.max(-8, Math.min(4, week + +d.week)); render(); }
   else if (d.idea) ideaBox(S.ideas.find(i => i.id == d.idea));
-  else if (d.box) box(`<form data-form="add_idea"><div class="row apart"><h2>Add my own idea</h2><button type="button" data-close>Close</button></div><label>Title<input name="title" required maxlength="200"></label><label>First 2 seconds<textarea name="hook" maxlength="400"></textarea></label><p class="mute">It goes into the next free slot.</p><div><button class="hot">Add idea</button></div></form>`);
+  else if (d.box) box(`<form data-form="add_idea"><div class="row apart"><h2>Add my own idea</h2><button type="button" data-close>Close</button></div><label>Title<input name="title" required maxlength="200"></label><label>First 2 seconds<textarea name="hook" maxlength="400"></textarea></label>${ticks()}<p class="mute">It goes into the next free slot.</p><div><button class="hot">Add idea</button></div></form>`);
   else if ('close' in d) $('#box').close();
   else if (d.copy) { try { await navigator.clipboard.writeText(brief(S.ideas.find(i => i.id == d.copy))); t.textContent = 'Copied'; } catch { const i = S.ideas.find(i => i.id == d.copy); t.closest('form').insertAdjacentHTML('beforeend', `<label>Select and copy<textarea readonly rows="10">${esc(brief(i))}</textarea></label>`); $('#box textarea[readonly]').select(); } }
   else if ('yesAll' in d) { for (const i of S.ideas.filter(i => i.status === 'new')) if (!await send({ do: 'idea', id: i.id, status: 'approved' }, '', false)) break; render(); }
@@ -370,6 +375,7 @@ async function submit(f) {
     if (await send({ do: 'settings', values: { ...draft, setup: true } }, '', false)) { draft = null; step = 0; view = 'home'; await send({ do: 'run', only: 'plan' }); }
     return;
   }
+  if ($('[data-ticks]', f)) v.factors = $$('[data-ticks] input:checked', f).map(x => x.value);
   if (kind === 'count') v.followers = +v.followers;
   if (kind === 'idea') { v.id = +f.dataset.id; if (v.post && v.status !== 'skipped') v.status = 'posted'; }
   const said = { add_factor: 'Factor added', find: 'Video added', key: 'Key saved on this device', count: 'Saved', idea: 'Saved', add_idea: 'Idea added' }[kind];
