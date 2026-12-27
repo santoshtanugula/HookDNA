@@ -12,7 +12,7 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__, brain, demo, engine, mcp, packs, research, store, tracking
+from . import __version__, brain, demo, engine, links, mcp, packs, research, store, tracking
 
 WEB = Path(__file__).with_name("web")
 KINDS = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
@@ -147,6 +147,8 @@ def do(a: dict) -> dict | None:
             except (TypeError, ValueError):
                 raise ValueError("Pick a day and a time.") from None
             post = a.get("post", i["post"]) or None
+            if i["post"] and post != i["post"]:  # you took this video off, so it is not put back by itself
+                store.put(con, "apart", store.get(con, "apart", []) + [[i["id"], i["post"]]])
             if post and not con.execute("SELECT 1 FROM posts WHERE platform || ':' || id = ?", (post,)).fetchone():
                 raise ValueError("That video is not in your numbers yet.")
             uses = json.loads(i["factors"] or "[]")
@@ -235,6 +237,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Leave the sample first, then add your file.")
                 with store.db() as con:
                     got = tracking.add_export(con, raw)
+                    got["linked"] = links.link(con)
                     engine.learn(con)
             else:
                 a = json.loads(raw)

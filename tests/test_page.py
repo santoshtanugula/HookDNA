@@ -13,7 +13,7 @@ from test_tracking import CHART, FB, IG, TOTALS, TT, YT, zipped
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_page  # noqa: E402
-from hookdna import engine, store, tracking  # noqa: E402
+from hookdna import engine, links, store, tracking  # noqa: E402
 
 NODE = shutil.which("node")
 
@@ -44,6 +44,23 @@ class Page(Fresh):
         self.assertEqual(out["s"], s)
         self.assertEqual(out["all"], tracking.together(list(s.values())))
         self.assertEqual(out["posts"], [{k: v for k, v in p.items() if v is not None} for p in posts])
+
+    def test_same_links_between_ideas_and_videos(self):
+        ideas = [(1, "Why do zips fail?", "2026-05-10T18:00", "approved", None), (2, "why do ZIPS fail", "2026-05-20T18:00", "new", None), (3, "ज़िप का राज़", "2026-05-11T18:00", "posted", None),
+                 (4, "Skipped one", "2026-05-12T18:00", "skipped", None), (5, "???", "2026-05-13T18:00", "new", None), (6, "Has one", "2026-05-13T18:00", "posted", "youtube:e"), (7, "Too old", "2026-05-14T18:00", "made", None)]
+        posts = [("tiktok", "a", "Why do zips fail? #fyp", "2026-05-09"), ("youtube", "b", "WHY do zips fail?!", "2026-05-11T09:00"), ("youtube", "c", "ज़िप का राज़ ❤️ #shorts", "2026-05-11"),
+                 ("youtube", "d", "Skipped one", "2026-05-12"), ("youtube", "e", "Has one", "2026-05-13"), ("youtube", "f", "Has one", "2026-05-14"), ("youtube", "g", "Too old", "2026-04-29"), ("youtube", "h", "!!!", "2026-05-13")]
+        code = f"const d=Engine.empty();d.ideas={json.dumps([dict(zip(('id', 'title', 'due', 'status', 'post'), i)) for i in ideas])};d.posts={json.dumps([dict(zip(('platform', 'id', 'title', 'published'), p)) for p in posts])};return [Engine.link(d),d.ideas.map(i=>[i.id,i.post,i.status])]"
+        out = self.js(build_page.base(), code)
+        with tempfile.TemporaryDirectory() as home:
+            import os
+            os.environ["HOOKDNA_HOME"] = home
+            with store.db() as con:
+                con.executemany("INSERT INTO ideas (id, title, due, status, post) VALUES (?, ?, ?, ?, ?)", ideas)
+                con.executemany("INSERT INTO posts (platform, id, title, published) VALUES (?, ?, ?, ?)", posts)
+                got = [links.link(con), [list(r) for r in con.execute("SELECT id, post, status FROM ideas ORDER BY id")]]
+        self.assertEqual(out, got)
+        self.assertEqual({r[0]: r[1] for r in got[1]}, {1: "youtube:b", 2: "tiktok:a", 3: "youtube:c", 4: None, 5: None, 6: "youtube:e", 7: None})
 
     def test_same_learning_and_planning(self):
         base = build_page.base()  # leaves HOOKDNA_HOME on the made-up data

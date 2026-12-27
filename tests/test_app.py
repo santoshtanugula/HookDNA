@@ -107,6 +107,17 @@ class Page(Fresh):
         self.assertEqual(self.do(do="idea", id=i, post="youtube:abc")[1]["all"]["ideas"][0]["post"], "youtube:abc")
         self.assertIsNone(self.do(do="idea", id=i, post="")[1]["all"]["ideas"][0]["post"])
 
+    def test_a_posted_video_finds_its_idea(self):
+        def add(rows):
+            return json.loads(self.ask("POST", "/api/import", "Content,Video title,Video publish time,Views\n" + rows, Content_Type="application/octet-stream")[1])
+        today = self.do(do="add_idea", title="Why do zips fail?")[1]["all"]["ideas"][0]["due"][:10]
+        r = add(f"new,WHY do zips fail?! #shorts,{today},50\nold,Why do zips fail?,2020-01-01,9\n")
+        idea = r["all"]["ideas"][0]
+        self.assertEqual((r["got"]["linked"], idea["post"], idea["status"]), (1, "youtube:new", "posted"))
+        self.do(do="idea", id=idea["id"], post="", status="made")  # the wrong one, says the person
+        r = add(f"new,Why do zips fail?,{today},60\n")
+        self.assertEqual((r["got"]["linked"], r["all"]["ideas"][0]["post"]), (0, None))
+
     def test_import_and_sample(self):
         head = {"Content_Type": "application/octet-stream"}
         self.assertEqual(self.ask("POST", "/api/import", "Content,Video title,Views\nabc,Hi,5\n", **head)[0], 200)

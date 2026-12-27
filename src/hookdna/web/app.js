@@ -326,7 +326,7 @@ function ideaBox(i) {
   box(`<form data-form="idea" data-id="${i.id}"><div class="row apart"><h2>Your idea</h2><button type="button" data-close>Close</button></div><label>Title<input name="title" required maxlength="200" value="${esc(i.title)}"></label><label>First 2 seconds<textarea name="hook" maxlength="400">${esc(i.hook)}</textarea></label>
     ${sheet(i)}${ticks(i.factors)}<div class="row" style="gap:.35rem">${used(i).filter(f => f.kind === 'measured').map(f => `<span class="chip ${f.state}">${esc(f.name)}</span>`).join('')}</div>
     <div class="pair"><label>When<input type="datetime-local" name="due" required value="${i.due}"></label><label>Status<select name="status">${opts(STATUS, i.status)}</select></label></div>
-    ${posts.length ? `<label>Which posted video is it? <small>Linking it lets HookDNA measure this idea’s factors</small><select name="post">${opts({ '': 'Not posted yet', ...Object.fromEntries(posts.map(p => [esc(p.platform + ':' + p.id), esc((p.title || 'No title').slice(0, 60) + ', ' + NAMES[p.platform])])) }, i.post || '')}</select></label>` : ''}
+    ${posts.length ? `<label>Which posted video is it? <small>Linking it lets HookDNA measure this idea’s factors. With the same title it is found by itself</small><select name="post">${opts({ '': 'Not posted yet', ...Object.fromEntries(posts.map(p => [esc(p.platform + ':' + p.id), esc((p.title || 'No title').slice(0, 60) + ', ' + NAMES[p.platform])])) }, i.post || '')}</select></label>` : ''}
     <div class="row"><button class="hot">Save</button><button type="button" data-copy="${i.id}">Copy the brief</button></div></form>`);
 }
 function download(name, text) { if (window.hookSave) return window.hookSave(name, '\ufeff' + text); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' })); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
@@ -364,7 +364,7 @@ document.addEventListener('click', async e => {
 async function upload(file) {
   if (file.size > 1e7) return say('That file is too large. The limit is 10 MB.', true);
   say('Reading the file…');
-  try { const r = await api('/api/import', file, 'application/octet-stream'); S = r.all; render(); say(`${NAMES[r.got.platform]}: ${r.got.videos} videos${r.got.days ? ` and ${r.got.days} days` : ''} added.`); }
+  try { const r = await api('/api/import', file, 'application/octet-stream'); S = r.all; render(); say(`${NAMES[r.got.platform]}: ${r.got.videos} videos${r.got.days ? ` and ${r.got.days} days` : ''} added.${r.got.linked ? ` ${r.got.linked} of your ideas found ${r.got.linked === 1 ? 'its' : 'their'} video.` : ''}`); }
   catch (e) { say(e.message, true); }
 }
 document.addEventListener('submit', e => { e.preventDefault(); submit(e.target); });

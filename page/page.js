@@ -151,7 +151,7 @@
       case 'add_factor': { const name = text(a, 'name', 70); if (d.factors.some(x => x.name.toLowerCase() === name.toLowerCase())) E.bad('You already have that one.'); d.factors.push({ key: 'o-' + Date.now(), name, how: text(a, 'how', 300, false), kind: 'own', state: 'on', locked: 0, n: 0, ratio: null, sure: 'few', seen: 0 }); return; }
       case 'drop_factor': d.factors = d.factors.filter(x => x !== f || x.kind === 'measured'); return;
       case 'answer': { const l = d.log.find(x => x.id === a.id), g = l && d.factors.find(x => x.key === l.factor); if (!g) E.bad('That change no longer exists.'); if (l.status === 'waiting') { l.status = a.yes ? 'done' : 'refused'; if (a.yes) g.state = l.state; } else if (l.status === 'done' && !a.yes) { l.status = 'undone'; g.state = l.was; } return; }
-      case 'idea': { const i = d.ideas.find(x => x.id === a.id); if (!i || a.status && !STATUS.includes(a.status)) E.bad('Unknown idea.'); if (a.due && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a.due)) E.bad('Choose a date and time.'); if (a.title != null) i.title = text(a, 'title', 200); if (a.hook != null) i.hook = text(a, 'hook', 400, false); if (a.due) i.due = a.due; if (a.status) i.status = a.status; if (a.post != null) i.post = a.post || null; if (a.factors) i.factors = [...ticked(d, a.factors), ...i.factors.filter(k => BASE.measured.some(m => m[0] === k))]; return; }
+      case 'idea': { const i = d.ideas.find(x => x.id === a.id); if (!i || a.status && !STATUS.includes(a.status)) E.bad('Unknown idea.'); if (a.due && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a.due)) E.bad('Choose a date and time.'); if (a.title != null) i.title = text(a, 'title', 200); if (a.hook != null) i.hook = text(a, 'hook', 400, false); if (a.due) i.due = a.due; if (a.status) i.status = a.status; if (a.post != null) { if (i.post && a.post !== i.post) (i.apart ||= []).push(i.post); i.post = a.post || null; } if (a.factors) i.factors = [...ticked(d, a.factors), ...i.factors.filter(k => BASE.measured.some(m => m[0] === k))]; return; }
       case 'add_idea': { const free = E.slots(d); if (!free.length) E.bad('The next 7 days are full. Add a posting time in Controls.'); const title = text(a, 'title', 200); E.addIdea(d, { title, hook: text(a, 'hook', 400, false), factors: [...ticked(d, a.factors || []), ...Object.entries(E.traits({ title })).filter(x => x[1]).map(x => x[0])] }, free[0], 'you'); return; }
       case 'find': E.addFind(d, text(a, 'url', 500), text(a, 'note', 600, false)); return;
       case 'drop_find': d.finds = d.finds.filter(x => x.id !== a.id); return;
@@ -173,7 +173,7 @@
     if (path === '/api/import') {
       if (demo) E.bad('Leave the sample first, then add your file.');
       if (body.size > 1e7) E.bad('That file is too large.');
-      const copy = structuredClone(mine); got = await E.add(copy, new Uint8Array(await body.arrayBuffer())); mine = copy; E.learn(mine);
+      const copy = structuredClone(mine); got = await E.add(copy, new Uint8Array(await body.arrayBuffer())); mine = copy; got.linked = E.link(mine); E.learn(mine);
     } else got = await act(JSON.parse(body)) || null;
     store();
     return { got, all: state() };
