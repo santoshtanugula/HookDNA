@@ -90,6 +90,13 @@ def text(a: dict, name: str, size: int, need: bool = True) -> str:
     return v.strip()[:size]
 
 
+def ticked(con, keys) -> list[str]:
+    """The hooks a person ticked on an idea. The measured ones are read from the video itself."""
+    if not isinstance(keys, list):
+        raise ValueError("Unknown hooks.")
+    return [r[0] for r in con.execute("SELECT key FROM factors WHERE kind != 'measured'") if r[0] in keys]
+
+
 def do(a: dict) -> dict | None:
     """One change from the dashboard. Raises ValueError with words for the person."""
     what = a.get("do")
@@ -142,14 +149,17 @@ def do(a: dict) -> dict | None:
             post = a.get("post", i["post"]) or None
             if post and not con.execute("SELECT 1 FROM posts WHERE platform || ':' || id = ?", (post,)).fetchone():
                 raise ValueError("That video is not in your numbers yet.")
-            con.execute("UPDATE ideas SET title = ?, hook = ?, due = ?, status = ?, post = ? WHERE id = ?",
-                        (text({"title": i["title"], **a}, "title", 200), text({"hook": i["hook"], **a}, "hook", 400, False), due, a.get("status", i["status"]), post, i["id"]))
+            uses = json.loads(i["factors"] or "[]")
+            if "factors" in a:
+                uses = ticked(con, a["factors"]) + [k for k in uses if k in engine.TESTS]
+            con.execute("UPDATE ideas SET title = ?, hook = ?, due = ?, status = ?, post = ?, factors = ? WHERE id = ?",
+                        (text({"title": i["title"], **a}, "title", 200), text({"hook": i["hook"], **a}, "hook", 400, False), due, a.get("status", i["status"]), post, json.dumps(uses), i["id"]))
         elif what == "add_idea":
             free = engine.free_slots(con)
             if not free:
                 raise ValueError("The next 7 days are full. Add a posting time in Controls.")
             title = text(a, "title", 200)
-            engine.add_idea(con, {"title": title, "hook": text(a, "hook", 400, False), "factors": [k for k, v in engine.traits({"title": title}).items() if v]}, free[0], "you")
+            engine.add_idea(con, {"title": title, "hook": text(a, "hook", 400, False), "factors": ticked(con, a.get("factors", [])) + [k for k, v in engine.traits({"title": title}).items() if v]}, free[0], "you")
         elif what == "find":
             research.add_find(con, text(a, "url", 500), text(a, "note", 600, False))
         elif what == "drop_find":
