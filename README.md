@@ -7,7 +7,7 @@
 Free and open source, for faceless YouTube Shorts, Reels and TikTok channels.<br>
 Runs on your own computer. No account. Works without AI, or with Claude, Gemini or a small local model.
 
-**[▶ Try it in your browser](https://codewithnitish01.github.io/HookDNA/?demo)** · **[⬇ Download for Windows](https://github.com/codeWithNitish01/HookDNA/releases/latest/download/HookDNA.exe)** · [Install](#install) · [See it work](#see-it-work) · [The team](#the-team) · [Channel packs](#12-channel-packs) · [Questions](#questions)
+**[▶ Try it in your browser](https://codewithnitish01.github.io/HookDNA/?demo)** · **[⬇ Download for Windows](https://github.com/codeWithNitish01/HookDNA/releases/latest/download/HookDNA.exe)** · [Install](#install) · [See it work](#see-it-work) · [The team](#the-team) · [Channel packs](#13-channel-packs) · [Questions](#questions)
 
 [![Tests](https://github.com/codeWithNitish01/HookDNA/actions/workflows/test.yml/badge.svg)](https://github.com/codeWithNitish01/HookDNA/actions/workflows/test.yml)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-ff5a3c)
@@ -159,7 +159,7 @@ Then add your export once a week. That is the whole routine.
 
 Every guide is also inside the app, step by step.
 
-## 12 channel packs
+## 13 channel packs
 
 A pack brings topics, idea shapes, hooks and a filming guide. None needs a face.
 
@@ -176,6 +176,7 @@ A pack brings topics, idea shapes, hooks and a filming guide. None needs a face.
 | 🪙 **Money explained** | Money ideas with coins and drawings | A loan with coins on a table |
 | 📱 **Screen tips** | Phone and computer tricks | Fix phone storage in 20 seconds |
 | 🍞 **Hands-only recipes** | Food filmed from above | Garlic bread with 5 ingredients |
+| 💼 **Job hunting** | CVs, interviews and pay talks, on paper and screen | One weak line in CVs, fixed live |
 | 🌧️ **Calm loops** | Relaxing visuals without a seam | Rain on glass, one perfect loop |
 
 Yours missing? A pack is [one small text file, no code](CONTRIBUTING.md). New to faceless channels? Read the [short guide](docs/FACELESS_GUIDE.md): what may earn money, when to label AI, and free picture sources.
