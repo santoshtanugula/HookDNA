@@ -99,6 +99,12 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--panel);c
 nav{position:fixed;inset:auto 0 0;top:auto;height:auto;flex-direction:row;padding:.25rem .2rem max(.25rem,env(safe-area-inset-bottom));background:var(--bg);border:0;border-top:1px solid var(--line);z-index:5;gap:0}
 nav .brand,nav .foot{display:none}nav button{flex:1 1 auto;padding:.3rem .15rem;font-size:.76rem;justify-content:center;border-radius:8px;position:relative;min-width:0}nav b{position:absolute;top:-6px;right:0}
 #say{bottom:5rem}.days{grid-template-columns:repeat(7,78vw)}}
-@media(max-width:600px){.auto:has(.pick),.team .auto{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.auto:has(.pick),.team .auto{grid-template-columns:minmax(0,1fr)}
+/* a table of 7 columns hides the numbers on a phone: one card for each video instead */
+.posts,.posts tbody{display:grid;gap:.6rem;min-width:0}.posts thead{position:absolute;clip-path:inset(50%)}
+.posts tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem .8rem;background:var(--panel);border-radius:16px;padding:1rem}
+.posts td{border:0;padding:0;text-align:left;font-weight:600;white-space:nowrap}.posts td:first-child{grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
+.posts td::before{content:attr(data-l);display:block;color:var(--mute);font-size:.78rem;font-weight:400}.posts td:first-child::before{content:none}
+.posts td[data-l="Against usual"]{order:-1}.posts td:first-child{order:-2}.posts td.up{color:var(--red)}}
 @media(max-width:360px){.fac{grid-template-columns:auto minmax(0,1fr)}.fac>.row{grid-column:2/-1}.fac .proof{grid-row:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
